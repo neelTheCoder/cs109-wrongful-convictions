@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+data/convic_data-4.csv
+data/exon_data-4.csv

@@ -1,0 +1,5 @@
+flask
+google-generativeai
+scikit-learn
+pandas
+numpy

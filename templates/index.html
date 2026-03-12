@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Wrongful Conviction Analyzer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f6f9;
+      color: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    header h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #0f3460;
+      letter-spacing: -0.5px;
+    }
+    header p {
+      color: #555;
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 32px;
+      width: 100%;
+      max-width: 740px;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+      color: #333;
+    }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      border: 1.5px solid #d0d7e3;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      resize: vertical;
+      transition: border 0.2s;
+      font-family: inherit;
+    }
+    textarea:focus { outline: none; border-color: #4488cc; }
+
+    button#analyzeBtn {
+      margin-top: 18px;
+      width: 100%;
+      padding: 14px;
+      background: #0f3460;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button#analyzeBtn:hover  { background: #1a5276; }
+    button#analyzeBtn:disabled { background: #8ea7c4; cursor: not-allowed; }
+
+    #spinner {
+      display: none;
+      text-align: center;
+      margin-top: 22px;
+      color: #555;
+      font-size: 0.92rem;
+    }
+    .dot-flashing {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #4488cc;
+      animation: dotFlash 1s infinite alternate;
+      margin: 0 2px;
+      vertical-align: middle;
+    }
+    .dot-flashing:nth-child(2) { animation-delay: 0.2s; }
+    .dot-flashing:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dotFlash { 0% { opacity: 0.2; } 100% { opacity: 1; } }
+
+    #results { display: none; margin-top: 28px; }
+
+    .result-banner {
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .result-banner.low {
+      background: #eaf7ee;
+      border: 1.5px solid #5cb85c;
+    }
+    .result-banner.high {
+      background: #fdf2f2;
+      border: 1.5px solid #d9534f;
+    }
+    .result-banner h2 {
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+    }
+    .result-banner.low  h2 { color: #2d7a3a; }
+    .result-banner.high h2 { color: #a02020; }
+    .result-banner .prob {
+      font-size: 2.6rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .result-banner.low  .prob { color: #2d7a3a; }
+    .result-banner.high .prob { color: #a02020; }
+    .result-banner .sublabel {
+      margin-top: 6px;
+      font-size: 0.88rem;
+      color: #666;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px) { .features-grid { grid-template-columns: 1fr; } }
+
+    .feat-item {
+      background: #f7f9fc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .feat-item .feat-key {
+      font-size: 0.75rem;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 3px;
+    }
+    .feat-item .feat-val {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #888;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    #errorBox {
+      display: none;
+      background: #fff5f5;
+      border: 1.5px solid #e57373;
+      border-radius: 10px;
+      padding: 14px 18px;
+      color: #c0392b;
+      margin-top: 18px;
+      font-size: 0.9rem;
+    }
+
+    footer {
+      margin-top: 40px;
+      font-size: 0.8rem;
+      color: #aaa;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Wrongful Conviction Analyzer</h1>
+  <p>Paste a homicide case description — the model estimates the probability of a wrongful conviction.</p>
+</header>
+
+<div class="card">
+  <label for="caseInput">Case Description</label>
+  <textarea id="caseInput" placeholder="e.g. In 1987, a 19-year-old white male was found killed in his apartment. A neighbor with no prior connection to the victim was arrested as the sole suspect. No other individuals were investigated..."></textarea>
+
+  <button id="analyzeBtn" onclick="analyze()">Analyze Case</button>
+
+  <div id="spinner">
+    <span class="dot-flashing"></span>
+    <span class="dot-flashing"></span>
+    <span class="dot-flashing"></span>
+    &nbsp; Extracting features &amp; running model...
+  </div>
+
+  <div id="errorBox"></div>
+
+  <div id="results">
+    <div id="banner" class="result-banner">
+      <h2 id="bannerLabel"></h2>
+      <div class="prob" id="bannerProb"></div>
+      <div class="sublabel">P(wrongful conviction | case features) — threshold 0.50</div>
+    </div>
+
+    <p class="section-title">Extracted Features</p>
+    <div class="features-grid" id="featureGrid"></div>
+  </div>
+</div>
+
+<footer>CS109 · Neel Ahuja · Naive Bayes trained on 94,419 homicide cases</footer>
+
+<script>
+const LABELS = {
+  victim_sex: "Victim Sex",
+  victim_race: "Victim Race",
+  relationship_1: "Suspect–Victim Relationship",
+  age_bin: "Victim Age Range",
+  year_bin: "Crime Decade",
+  multiple_victims: "Multiple Victims",
+  multiple_suspects: "Multiple Suspects",
+};
+
+async function analyze() {
+  const text = document.getElementById("caseInput").value.trim();
+  if (!text) { showError("Please enter a case description."); return; }
+
+  document.getElementById("analyzeBtn").disabled = true;
+  document.getElementById("spinner").style.display = "block";
+  document.getElementById("results").style.display = "none";
+  document.getElementById("errorBox").style.display = "none";
+
+  try {
+    const res  = await fetch("/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ case_text: text }),
+    });
+    const data = await res.json();
+
+    if (data.error) { showError(data.error); return; }
+
+    const prob    = data.result.probability;
+    const label   = data.result.label;
+    const isHigh  = prob >= 0.50;
+    const banner  = document.getElementById("banner");
+
+    banner.className = "result-banner " + (isHigh ? "high" : "low");
+    document.getElementById("bannerLabel").textContent = label;
+    document.getElementById("bannerProb").textContent  = (prob * 100).toFixed(2) + "%";
+
+    const grid = document.getElementById("featureGrid");
+    grid.innerHTML = "";
+    for (const [k, v] of Object.entries(data.features)) {
+      const div = document.createElement("div");
+      div.className = "feat-item";
+      div.innerHTML = `<div class="feat-key">${LABELS[k] || k}</div>
+                       <div class="feat-val">${v === "1" ? "Yes" : v === "0" ? "No" : v}</div>`;
+      grid.appendChild(div);
+    }
+
+    document.getElementById("results").style.display = "block";
+  } catch (e) {
+    showError("Network error: " + e.message);
+  } finally {
+    document.getElementById("analyzeBtn").disabled = false;
+    document.getElementById("spinner").style.display = "none";
+  }
+}
+
+function showError(msg) {
+  const box = document.getElementById("errorBox");
+  box.textContent = "Error: " + msg;
+  box.style.display = "block";
+  document.getElementById("analyzeBtn").disabled = false;
+  document.getElementById("spinner").style.display = "none";
+}
+
+document.getElementById("caseInput").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.metaKey) analyze();
+});
+</script>
+</body>
+</html>
